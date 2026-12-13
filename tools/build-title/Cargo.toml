@@ -1,0 +1,13 @@
+[package]
+name = "zakuro-build-title"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+recomp3ds = { git = "https://github.com/fearkov/3dsrecomp", rev = "730fbac3b104a904d1a3d2faab8b3c903fad7a09" }
+recomp-abi.workspace = true
+zakuro-core.workspace = true
+zakuro-fs.workspace = true
+# the title registry: the overrides and patches the app builds into the same title
+titles = { path = "../../crates/titles" }

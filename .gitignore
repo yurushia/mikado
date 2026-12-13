@@ -1,0 +1,174 @@
+# =====================================================================
+# Mikado .gitignore
+# Nothing derived from a game may be committed: no ROMs, no decrypted
+# files, no generated C, no compiled title libraries, no extracted assets,
+# no keys, firmware, saves or signing keys. scripts/check-no-game-data.ps1
+# checks the tree for them.
+# =====================================================================
+
+# ---- Local-only area: your game, builds, saves, test captures, signing keys ----
+# Everything under local/ is ignored except the README files explaining it.
+/local/**
+!/local/
+!/local/README.md
+
+# ---- Unmodified upstream reference clones (docs/UPSTREAM-PINS.md, scripts/fetch-upstream.ps1) ----
+/upstream/
+
+# ---- Cargo and local build output ----
+/target
+/build/
+/android/build/
+# each user's own copy, never in the repository
+Lossless.dll
+/build-transform-check.exe
+/roms
+/dump
+/user/
+/sysdata/
+
+# ---- 3DS game images and containers (any location in the tree) ----
+*.3ds
+*.cci
+*.cia
+*.cxi
+*.cfa
+*.app
+*.ncch
+*.ncsd
+*.3dsx
+*.tmd
+*.tik
+*.cetk
+*.z3ds
+*.zcci
+*.zcia
+*.zcxi
+*.3ds.*
+*.cci.*
+*.cia.*
+
+# ---- Pieces of a game: ExeFS / RomFS / exheader / code ----
+exefs/
+romfs/
+romfs_ext/
+exefs.bin
+romfs.bin
+exheader.bin
+code.bin
+code.ips
+code.bps
+*.romfs
+*.exefs
+*.cro
+*.crr
+banner.bin
+icon.bin
+logo.bcma.lz
+
+# ---- Keys, firmware, system data (never needed, never allowed) ----
+aes_keys.txt
+seeddb.bin
+seeddb.*
+movable.sed
+boot9*.bin
+boot11*.bin
+otp*.bin
+nand*.bin
+secret_sector.bin
+*.firm
+firmware/
+sysdata/
+nand/
+keys/
+*.keys
+*.key
+
+# ---- Output of 3dsrecomp (generated C is the game's code) ----
+code/
+code[0-9][0-9][0-9].c
+entries.c
+recomp-out/
+*.so
+*.dll
+*.dylib
+*.a
+*.o
+*.obj
+
+# ---- Extracted / converted game assets ----
+assets-extracted/
+smt4-assets/
+textures/
+dump/
+
+# ---- Saves and save states ----
+*.sav
+*.state
+*.zst
+saves/
+states/
+
+# ---- Rust / Cargo ----
+target/
+**/*.rs.bk
+
+# ---- Android / Gradle ----
+.gradle/
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+local.properties
+*.apk
+*.aab
+*.idsig
+output-metadata.json
+android/app/src/main/jniLibs/
+
+# ---- Signing material ----
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+signing.properties
+
+# ---- Toolchains downloaded into the tree ----
+android-ndk-*/
+android-sdk/
+toolchains/
+clang-kit/
+*.deb
+
+# ---- Archives (game, texture packs, tool downloads) ----
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.*
+*.tgz
+
+# ---- Logs and captures ----
+*.log
+logcat*.txt
+*.trace
+*.perfetto-trace
+tombstone*
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini

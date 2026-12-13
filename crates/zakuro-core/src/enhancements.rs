@@ -1,0 +1,205 @@
+//! enhancements, the community's codes that make games run at 60 FPS and
+//! the like, for the builds of games they were tested on, which a player
+//! turns on by name instead of finding and pasting the code.
+
+use crate::cheats::Cheat;
+
+/// the codes, one game after another, its title id and name, then each
+/// enhancement, its name, the build it is for, who made it and what to know
+/// about it, and its code.
+const LIST: &str = include_str!("enhancements.txt");
+
+/// one enhancement for a game.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Enhancement {
+    pub name: String,
+    pub author: String,
+    /// what a player should know before turning it on, empty if nothing.
+    pub note: String,
+    pub lines: Vec<String>,
+}
+
+/// the build a title runs, which an enhancement's code has to be made for:
+/// its update's version, or else its cartridge's revision.
+pub fn build(title: &zakuro_fs::Title) -> String {
+    match title.update() {
+        Some(update) => format!("update {}.{}", update.version >> 10, update.version >> 4 & 0x3F),
+        None => format!("rev{}", title.exheader.remaster_version),
+    }
+}
+
+/// the enhancements for a game of program_id running build.
+pub fn for_title(program_id: u64, build: &str) -> Vec<Enhancement> {
+    let mut found: Vec<Enhancement> = Vec::new();
+    let (mut game, mut taking) = (false, false);
+    for line in LIST.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')) {
+        if let Some(header) = line.strip_prefix('=') {
+            let id = header.split_whitespace().next().and_then(|id| u64::from_str_radix(id, 16).ok());
+            game = id == Some(program_id);
+            taking = false;
+        } else if let Some((name, rest)) = line.split_once('|').filter(|_| game) {
+            let mut fields = rest.split('|').map(str::trim);
+            let made_for = fields.next().unwrap_or_default();
+            taking = made_for == "any" || made_for == build;
+            if taking {
+                found.push(Enhancement {
+                    name: name.trim().to_owned(),
+                    author: fields.next().unwrap_or_default().to_owned(),
+                    note: fields.next().unwrap_or_default().to_owned(),
+                    lines: Vec::new(),
+                });
+            }
+        } else if game && taking {
+            if let Some(enhancement) = found.last_mut() {
+                enhancement.lines.push(line.to_owned());
+            }
+        }
+    }
+    found
+}
+
+/// enhancements that leave out a title's own glow and have its 3D scene brightened in its
+/// place: the title, the build, the enhancement, and the copy of the scene the title still
+/// makes where the glow went, which marks the moment, after the 3D and before the 2D.
+/// (Mikado: no title has one yet; EmblemDS's Fire Emblem rows were removed.)
+const TONED: &[(u64, &str, &str, zakuro_gpu::ToneCopy)] = &[];
+
+/// the buffers a title draws twice as wide as the screen and halves itself, its own
+/// supersampling, which the host's GPU draws at half the scale across above 1x: the title,
+/// the build, and each buffer's address and width. at 1x the title's own halving stays.
+/// (Mikado: no title has one yet.)
+const SQUEEZED: &[(u64, &str, Buffers)] = &[];
+
+/// buffers by address and width in pixels.
+type Buffers = &'static [(u32, u32)];
+
+/// the buffers of this build drawn at half the scale across above 1x, see SQUEEZED.
+pub fn squeezed(program_id: u64, build: &str) -> Vec<(u32, u32)> {
+    SQUEEZED.iter().filter(|&&(id, made_for, _)| id == program_id && made_for == build).flat_map(|&(.., buffers)| buffers.iter().copied()).collect()
+}
+
+/// buffers a build works on a tile at a time through the transfer engine and draws alike,
+/// which the host's GPU keeps on itself whole: the title, the build, and each buffer's
+/// address, length in bytes and width in pixels (RGBA8, tiled). every transfer, copy and
+/// fill inside one goes in whole tiles, so what reads it at another width sees its tiles
+/// in another order, which the GPU copies as they are at any scale, rather than the CPU
+/// waiting for the buffer to come down.
+/// (Mikado: no title has one yet.)
+const HELD: &[(u64, &str, Regions)] = &[];
+
+/// buffers by address, length in bytes and width in pixels.
+type Regions = &'static [(u32, u32, u32)];
+
+/// the buffers of this build the GPU keeps on itself whole, see HELD.
+pub fn held(program_id: u64, build: &str) -> Vec<(u32, u32, u32)> {
+    HELD.iter().filter(|&&(id, made_for, _)| id == program_id && made_for == build).flat_map(|&(.., regions)| regions.iter().copied()).collect()
+}
+
+/// the enhancements of this build that leave out a glow, and the copy marking where the scene
+/// is brightened in its place.
+pub fn tones(program_id: u64, build: &str) -> Vec<(String, zakuro_gpu::ToneCopy)> {
+    TONED.iter().filter(|&&(id, made_for, ..)| id == program_id && made_for == build).map(|&(_, _, name, tone)| (name.to_owned(), tone)).collect()
+}
+
+/// the game's enhancements as cheats of its own, the ones named in on
+/// turned on, which go nowhere near the player's cheat file.
+pub fn cheats(program_id: u64, build: &str, on: &[String]) -> Vec<Cheat> {
+    for_title(program_id, build)
+        .into_iter()
+        .map(|enhancement| {
+            let credit = if enhancement.name == "No Outlines" {
+                "Community code from the CTRPF code archive; matches the existing Ultra Moon v1.0 override.".to_owned()
+            } else if enhancement.author == "Mikado" {
+                "Added by Mikado, for this title.".to_owned()
+            } else {
+                format!("Code by {}, from the 60 FPS thread on GBAtemp.", enhancement.author)
+            };
+            let notes = [enhancement.note, credit].into_iter().filter(|line| !line.is_empty()).collect();
+            let mut cheat = Cheat::new(&enhancement.name, enhancement.lines, notes);
+            cheat.builtin = true;
+            cheat.enabled = on.contains(&enhancement.name);
+            cheat
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// each enhancement is for its own game and build, with its note and
+    /// who made it, and only its own code.
+    #[test]
+    fn a_game_gets_the_enhancements_for_its_build() {
+        let enhancements = for_title(0x0004_0000_0008_C300, "rev2");
+        assert_eq!(enhancements.len(), 1);
+        let fps = &enhancements[0];
+        assert_eq!((fps.name.as_str(), fps.author.as_str()), ("60 FPS", "Hazerou"));
+        assert!(!fps.note.is_empty());
+        assert_eq!(fps.lines, ["D3000000 08000000", "2020A748 0000003C", "D2000000 00000000"]);
+        assert!(for_title(0x0004_0000_0008_C300, "rev0").is_empty());
+        assert!(for_title(0x0004_0000_0008_C300, "update 1.1").is_empty());
+
+        let cheats = cheats(0x0004_0000_0008_C300, "rev2", &["60 FPS".to_owned()]);
+        assert!(cheats[0].enabled && cheats[0].builtin);
+        assert_eq!(cheats[0].notes.len(), 2);
+    }
+
+    #[test]
+    fn ultra_moon_outlines_patch_is_limited_to_the_original_build() {
+        let id = 0x0004_0000_001B_5100;
+        let original = for_title(id, "rev0");
+        let outlines = original.iter().find(|code| code.name == "No Outlines").unwrap();
+        assert_eq!(outlines.lines, ["0042E2B8 E320F000"]);
+        assert!(!for_title(id, "rev1").iter().any(|code| code.name == "No Outlines"));
+        assert!(!for_title(id, "update 1.2").iter().any(|code| code.name == "No Outlines"));
+        let cheats = cheats(id, "rev0", &["No Outlines".into()]);
+        assert!(cheats.iter().find(|cheat| cheat.name == "No Outlines").unwrap().enabled);
+        assert!(!cheats.iter().find(|cheat| cheat.name == "60 FPS").unwrap().enabled);
+    }
+
+    #[test]
+    fn every_listed_code_is_code() {
+        for line in LIST.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#') && !line.starts_with('=') && !line.contains('|')) {
+            assert!(crate::cheats::is_code(line), "{line}");
+        }
+    }
+
+    /// SMT IV's build gets its 60 FPS code (kept, never offered: it doubles the game's speed), and no title
+    /// has a glow, squeeze or held-buffer row now that the Fire Emblem ones are gone.
+    #[test]
+    fn smt4_has_mikado_s_multipliers_recruit_and_alignment_rows_on_their_control_bytes() {
+        let smt4 = 0x0004_0000_000E_5C00;
+        let rows = for_title(smt4, "rev0");
+        let byte = |name: &str| rows.iter().find(|e| e.name == name).unwrap_or_else(|| panic!("{name}")).lines.clone();
+        // the control bytes smt4's overrides read (overrides/multipliers.c, recruit.c)
+        for (resource, address) in [("Macca", "204EFF00"), ("Hero EXP", "204EFF01"), ("App Points", "204EFF02"), ("Demon EXP", "204EFF03")] {
+            for multiplier in [2u32, 3, 5] {
+                assert_eq!(byte(&format!("{resource} x{multiplier}")), [format!("{address} {multiplier:08X}")]);
+            }
+        }
+        assert_eq!(byte("Easy Recruit"), ["204EFF05 00000001"]);
+        assert_eq!(byte("Show Alignment"), ["204EFF06 00000001"]);
+        assert_eq!(byte("Alignment Notices"), ["204EFF07 00000001"]);
+        // the credit says they are Mikado's, not a forum's
+        let cheats = cheats(smt4, "rev0", &["Macca x2".to_owned()]);
+        let macca = cheats.iter().find(|c| c.name == "Macca x2").unwrap();
+        assert!(macca.enabled && macca.notes.iter().any(|n| n == "Added by Mikado, for this title."));
+        assert!(!cheats.iter().any(|c| c.name == "Macca x3" && c.enabled));
+        // another title has none of them, and neither does SMT IV's Apocalypse
+        for other in [0x0004_0000_0019_A200, 0x0004_0000_0005_5D00] {
+            assert!(for_title(other, "rev0").iter().all(|e| e.author != "Mikado"));
+        }
+        // and a build other than rev0 (an update) doesn't get codes made for rev0's overrides
+        assert!(for_title(smt4, "update 1.2").iter().all(|e| e.author != "Mikado"));
+    }
+
+    #[test]
+    fn smt4_has_its_code_and_no_title_has_gpu_rows() {
+        let smt4 = 0x0004_0000_000E_5C00;
+        assert!(for_title(smt4, "rev0").iter().any(|e| e.name == "60 FPS"));
+        assert!(TONED.is_empty() && SQUEEZED.is_empty() && HELD.is_empty());
+        assert!(tones(smt4, "rev0").is_empty() && squeezed(smt4, "rev0").is_empty() && held(smt4, "rev0").is_empty());
+        assert!(for_title(0x0004_0000_000A_0500, "rev0").is_empty(), "Fire Emblem codes are gone");
+    }
+}

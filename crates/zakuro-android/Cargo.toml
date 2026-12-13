@@ -1,0 +1,45 @@
+[package]
+name = "zakuro-android"
+version = "0.2.30"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "zakuro_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# mod import: 7z archives (pure Rust; LZMA, LZMA2 and the BCJ filters)
+sevenz-rust2 = { version = "0.27", default-features = false }
+# the vertex-shading workers, whose threads join the performance hint session
+rayon.workspace = true
+
+[dev-dependencies]
+zakuro-gpu = { path = "../zakuro-gpu", default-features = false }
+zakuro-core = { path = "../zakuro-core" }
+# cart_art's real_dumps test reads dumps as setup and the picker do
+zakuro-fs = { path = "../zakuro-fs" }
+titles = { path = "../titles" }
+# backdrop's texture-pack look-up logs what it found
+log = "0.4"
+# backdrop's tests write a texture pack's picture
+png = "0.18.1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+ash = { version = "0.38", default-features = false, features = ["loaded", "std"] }
+libloading = "0.8"
+jni = "0.21"
+log = "0.4"
+ndk = { version = "0.9", features = ["audio", "media", "rwh_06", "api-level-28"] }
+ndk-sys = "0.6"
+raw-window-handle = "0.6"
+zakuro-common = { path = "../zakuro-common" }
+zakuro-core = { path = "../zakuro-core" }
+zakuro-gpu = { path = "../zakuro-gpu", features = ["vulkan"] }
+# setup: the title registry, and the game code built on the device
+titles = { path = "../titles" }
+recomp3ds = { git = "https://github.com/fearkov/3dsrecomp", rev = "730fbac3b104a904d1a3d2faab8b3c903fad7a09" }
+zakuro-fs = { path = "../zakuro-fs" }

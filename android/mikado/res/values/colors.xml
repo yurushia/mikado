@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mikado's ground: near black (Port.PANEL_BOTTOM, Glass.GROUND_BOTTOM) -->
+    <color name="mikado_ground">#0B0B0D</color>
+    <color name="mikado_accent">#7CCBEB</color>
+</resources>

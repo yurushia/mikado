@@ -1,0 +1,33 @@
+# Shin Megami Tensei IV: Apocalypse (USA): Mikado's per-title configuration.
+# Read by android/scripts/gen-titles.py, which writes the Rust registry (crates/titles/src/registry.rs)
+# and the Java one (TitleRegistry.java). Run it after editing this file; the APK build checks it ran.
+# Contains metadata only: nothing of the game.
+
+id = "000400000019A200"          # program ID (NCCH 0x118), read from the player's dump (2026-12-13); setup refuses any other
+name = "Shin Megami Tensei IV: Apocalypse"
+short_name = "SMT IV: Apocalypse"
+note = "US release"
+region = "USA"
+product_code = "CTR-P-BG4E"     # NCCH 0x150, read from the player's dump; must match too
+
+[file]
+# what setup accepts: a decrypted dump (NCCH NoCrypto, or a readable ExeFS). The player's .cci is a full 2 GiB
+# cart image (partitions 0, 1, 6, 7); setup copies all of it into the app.
+containers = [".3ds", ".cci", ".cia"]
+decrypted = true
+# the native library setup builds with 3dsrecomp and clang-kit: the host's fixed contract
+native_library = "title.so"
+
+[features]
+# no widescreen enhancement or override for this title yet
+widescreen = ""
+# no frame-rate choices: no 60 FPS code is known for this title, and SMT IV's doubles game speed (same engine family)
+frame_rates = []
+# HD movie import: not offered until its .moflex cutscenes are checked
+hd_movies = false
+
+[defaults]
+dual_display = true
+
+# [art]  optional picker art from the player's own RomFS (not set yet: paths unconfirmed; the picker uses the
+# game's own banner and icon)

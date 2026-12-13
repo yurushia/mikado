@@ -1,0 +1,26 @@
+# Patches to the code 3dsrecomp generates for Shin Megami Tensei IV (USA, rev0), at places an override can't reach
+# (the middle of a function). Ported from smt4-recomp's tools/build/src/patch.rs (MIT, Invictus-potens). Each is anchored
+# on the instruction comment 3dsrecomp writes (address and opcode), so it fails, and changes nothing, on any other code.
+# The functions they call are in overrides/multipliers.c and overrides/recruit.c. Format: crates/titles, patches.rs in
+# third_party/3dsrecomp.
+
+patch: "hero EXP from battle results: hero.exp(r1) + gain(r0) at 0x0018CF84"
+anchor: "/* 0018CF84 E0817000 */"
+old: "    uint32_t m = reg0_;"
+new: "    uint32_t m = smt4_boost_exp(ctx, reg0_); /* Mikado: EXP multiplier */"
+decl: "extern uint32_t smt4_boost_exp(Context *ctx, uint32_t gain);"
+---
+# the gain is boosted where it's loaded, and written back, because 0x0018D230 later re-reads it through a pointer to
+# undo the add
+patch: "demon EXP from battle results: load of results[0x35B8 + id*4] at 0x0018D190"
+anchor: "/* 0018D190 E5900000 */"
+old: "    uint32_t v = mem_read32(ctx, oa);"
+new: "    uint32_t v = smt4_boost_demon_exp(ctx, oa); /* Mikado: EXP multiplier */"
+decl: "extern uint32_t smt4_boost_demon_exp(Context *ctx, uint32_t address);"
+---
+# r4 is the talk context, oa = r4 + 0x22A8 + index * 4
+patch: "easy recruit: talk debug setting read by script native 0x0259 at 0x002F1298"
+anchor: "/* 002F1298 E59002A8 */"
+old: "    uint32_t v = mem_read32(ctx, oa);"
+new: "    uint32_t v = smt4_talk_debug(ctx, (oa - reg4_ - 0x22A8u) >> 2, mem_read32(ctx, oa)); /* Mikado: easy recruit */"
+decl: "extern uint32_t smt4_talk_debug(Context *ctx, uint32_t index, uint32_t value);"

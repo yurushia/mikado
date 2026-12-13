@@ -1,0 +1,71 @@
+# Shin Megami Tensei IV (USA): Mikado's per-title configuration.
+# Read by android/scripts/gen-titles.py, which writes the Rust registry (crates/titles/src/registry.rs)
+# and the Java one (TitleRegistry.java). Run it after editing this file; the APK build checks it ran.
+# Contains metadata only: nothing of the game.
+
+id = "00040000000E5C00"          # program ID (NCCH 0x118); setup refuses any other
+name = "Shin Megami Tensei IV"
+short_name = "SMT IV"           # where there is little room
+note = "US release"             # under the title in the picker before it is set up
+region = "USA"
+product_code = "CTR-P-AMXE"     # NCCH 0x150; must match too
+
+[file]
+# what setup accepts: a decrypted dump (NCCH NoCrypto, or a readable ExeFS)
+containers = [".3ds", ".cci", ".cia"]
+decrypted = true
+# the native library setup builds with 3dsrecomp and clang-kit: the host's fixed contract
+# (files/imports/<UUID>/code/title.so, recomp ABI 4..8); the generator refuses anything else
+native_library = "title.so"
+
+[features]
+# a built-in enhancement (zakuro-core enhancements.txt) that widens the 3D scene, or "" for none
+# (smt4-recomp's widescreen override is not ported yet)
+widescreen = ""
+# frame-rate choices beyond the game's own, as [label, enhancement name]. none: SMT IV's
+# "60 FPS" code doubles the game's whole speed (its logic is frame-tied)
+frame_rates = []
+# whether HD movie import is offered (SMT IV has .moflex cutscenes; matching not verified yet)
+hd_movies = false
+
+# Options shown in the COMP menu (Apps), applied after Apply and restart. Each is a built-in enhancement of this title
+# (crates/zakuro-core/src/enhancements.txt; the generator checks the names). With more than one choice it is a menu
+# with an Off entry; with one it is a switch. The multipliers, Easy Recruit and the alignment display were ported from
+# smt4-recomp (MIT); the multipliers and Easy Recruit are the overrides and patches in this folder, the alignment
+# display is read by the app itself (crates/zakuro-android/src/overlays).
+[[features.options]]
+label = "Macca multiplier"
+choices = [["x2", "Macca x2"], ["x3", "Macca x3"], ["x5", "Macca x5"]]
+
+[[features.options]]
+label = "Hero EXP multiplier"
+choices = [["x2", "Hero EXP x2"], ["x3", "Hero EXP x3"], ["x5", "Hero EXP x5"]]
+
+[[features.options]]
+label = "Demon EXP multiplier"
+choices = [["x2", "Demon EXP x2"], ["x3", "Demon EXP x3"], ["x5", "Demon EXP x5"]]
+
+[[features.options]]
+label = "App Points multiplier"
+choices = [["x2", "App Points x2"], ["x3", "App Points x3"], ["x5", "App Points x5"]]
+
+[[features.options]]
+label = "Easy demon recruiting"
+choices = [["On", "Easy Recruit"]]
+
+[[features.options]]
+label = "Show Law/Chaos alignment"
+choices = [["On", "Show Alignment"]]
+
+[[features.options]]
+label = "Alignment change notices"
+choices = [["On", "Alignment Notices"]]
+
+[defaults]
+# per-title settings applied once at first setup; keys are GameSettings keys, checked by the generator
+dual_display = true
+
+# [art]  optional picker art read from the player's own RomFS when the game is set up:
+# backdrop = { file = "<romfs path>", texture = "<CTPK name or BCH offset>" }
+# logo     = { file = "<romfs path>", texture = "<...>" }
+# Not set for SMT IV yet (RomFS paths unconfirmed): the picker uses the game's own banner and icon.
